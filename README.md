@@ -6,10 +6,15 @@ AI-powered, cross-platform calorie and macro-nutrient tracker built with .NET MA
 
 ---
 
-## 🎥 Demo
+## 📱 Screenshots
 
-[![ProCounter Demo Video](https://img.youtube.com/vi/lylyJA-EtYs/0.jpg)](https://youtube.com/shorts/lylyJA-EtYs)
-> *Click the image above to watch the full demo video.*
+<p align="center">
+  <img src="docs/screenshots/main.png" width="19%" alt="Main screen with the daily goal, wave and goal ring">
+  <img src="docs/screenshots/daily-goal.png" width="19%" alt="Daily goal panel">
+  <img src="docs/screenshots/food-options.png" width="19%" alt="Options of a food">
+  <img src="docs/screenshots/empty-day.png" width="19%" alt="A day without entries">
+  <img src="docs/screenshots/main-tr.png" width="19%" alt="Main screen in Turkish">
+</p>
 
 ---
 
@@ -42,7 +47,7 @@ AI-powered, cross-platform calorie and macro-nutrient tracker built with .NET MA
 
 ### 🌐 Try It Live
 The `CalorieApi` HttpClient registered in `MauiProgram.cs` already points to the live, deployed backend on Render — no need to run your own API or database to try the app.
-Just download the `procounter_first_release.apk` file to your android device or follow the steps:
+Just download the APK from the [latest release](https://github.com/yigitdonmez/PROCOUNTER/releases/latest) to your Android device, or follow the steps:
 
 1. Clone the repository.
 2. Open the solution and build/run the `CalorieTracker.Mobile` project on an emulator or device (see [Prerequisites](#prerequisites) below).
@@ -112,7 +117,7 @@ Just download the `procounter_first_release.apk` file to your android device or 
 
 ### 🌐 Canlı Olarak Deneyin
 `MauiProgram.cs` içinde kayıtlı `CalorieApi` HttpClient'ı, Render üzerinde yayında olan gerçek backend'e zaten bağlı — uygulamayı denemek için kendi API'ni veya veritabanını çalıştırmana gerek yok.
-Sadece `procounter_first_release.apk` dosyasını android cihazınıza yükleyin ya da adımları izleyin:
+Sadece [son sürümdeki](https://github.com/yigitdonmez/PROCOUNTER/releases/latest) APK dosyasını Android cihazınıza yükleyin ya da adımları izleyin:
 
 1. Repository'yi klonla.
 2. Solution'ı aç ve `CalorieTracker.Mobile` projesini bir emülatörde veya cihazda derleyip çalıştır (aşağıdaki [Gereksinimler](#gereksinimler) kısmına bak).
