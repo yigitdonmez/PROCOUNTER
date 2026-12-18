@@ -32,11 +32,11 @@ AI-powered, cross-platform calorie and macro-nutrient tracker built with .NET MA
 | Layer | Technology |
 |---|---|
 | Frontend / Mobile | C#, .NET MAUI, XAML |
-| Backend / API | ASP.NET Core Web API, Entity Framework Core, SignalR |
+| Backend / API | ASP.NET Core Web API, Entity Framework Core |
 | Database | PostgreSQL (Neon Serverless) |
 | Deployment | Render |
 | AI Integration | Gemini API |
-| Architecture | RESTful API, MVVM (mobile) |
+| Architecture | RESTful API, XAML data binding (mobile) |
 
 ### 🌐 Try It Live
 The `CalorieApi` HttpClient registered in `MauiProgram.cs` already points to the live, deployed backend on Render — no need to run your own API or database to try the app.
@@ -61,13 +61,23 @@ Just download the `procounter_first_release.apk` file to your android device or 
    git clone https://github.com/yigitdonmez/ProCounter.git
    ```
 2. Open the solution in your IDE.
-3. Configure your API keys and connection string as local secrets rather than committing them directly:
-   - Backend: add your **Gemini API key** and **Neon PostgreSQL connection string** via `dotnet user-secrets` (or a local, git-ignored `appsettings.Development.json`).
-   - Mobile: the base address is already configured in `MauiProgram.cs` (`AddHttpClient("CalorieApi", ...)`) to point to the live deployment — only change it if you want to run the backend locally instead.
-4. Run the API project.
-5. Build and run the `CalorieTracker.Mobile` project.
+3. Configure the backend's secrets with `dotnet user-secrets`. All three are required, and `appsettings.Development.json` is tracked by git, so never put them there:
+   ```bash
+   cd CalorieTracker.Api
+   dotnet user-secrets set "Jwt:Key" "<random text, at least 32 characters>"
+   dotnet user-secrets set "Gemini:ApiKey" "<your Gemini API key>"
+   dotnet user-secrets set "ConnectionStrings:Default" "<your PostgreSQL connection string>"
+   ```
+   The mobile base address is already configured in `MauiProgram.cs` (`AddHttpClient("CalorieApi", ...)`) to point to the live deployment — only change it if you want to run the backend locally instead.
+4. Create or update the database tables (repeat this whenever a new migration is added):
+   ```bash
+   dotnet tool install --global dotnet-ef
+   dotnet ef database update
+   ```
+5. Run the API project.
+6. Build and run the `CalorieTracker.Mobile` project.
 
-> ⚠️ Never commit real API keys or connection strings to `appsettings.json`. Use user secrets, environment variables, or a git-ignored config file instead.
+> ⚠️ Never commit real API keys or connection strings to `appsettings.json`. Use user secrets or environment variables instead (on Render: `Jwt__Key`, `Gemini__ApiKey`, `ConnectionStrings__Default`).
 
 ---
 
@@ -90,11 +100,11 @@ Just download the `procounter_first_release.apk` file to your android device or 
 | Katman | Teknoloji |
 |---|---|
 | Önyüz / Mobil | C#, .NET MAUI, XAML |
-| Arkayüz / API | ASP.NET Core Web API, Entity Framework Core, SignalR |
+| Arkayüz / API | ASP.NET Core Web API, Entity Framework Core |
 | Veritabanı | PostgreSQL (Neon Serverless) |
 | Dağıtım | Render |
 | Yapay Zeka Entegrasyonu | Gemini API |
-| Mimari | RESTful API, MVVM (mobil) |
+| Mimari | RESTful API, XAML veri bağlama (mobil) |
 
 ### 🌐 Canlı Olarak Deneyin
 `MauiProgram.cs` içinde kayıtlı `CalorieApi` HttpClient'ı, Render üzerinde yayında olan gerçek backend'e zaten bağlı — uygulamayı denemek için kendi API'ni veya veritabanını çalıştırmana gerek yok.
@@ -119,13 +129,23 @@ Sadece `procounter_first_release.apk` dosyasını android cihazınıza yükleyin
    git clone https://github.com/yigitdonmez/ProCounter.git
    ```
 2. Çözüm (solution) dosyasını IDE'nizde açın.
-3. API anahtarlarını ve bağlantı bilgilerini doğrudan koda gömmek yerine yerel gizli anahtar olarak tanımlayın:
-   - Backend: **Gemini API** anahtarınızı ve **Neon PostgreSQL** bağlantı cümlenizi `dotnet user-secrets` ile (veya git tarafından takip edilmeyen yerel bir `appsettings.Development.json` dosyasıyla) ekleyin.
-   - Mobil: base address zaten `MauiProgram.cs` içinde (`AddHttpClient("CalorieApi", ...)`) canlı deployment'a bağlı olarak ayarlı — sadece backend'i lokal çalıştırmak istersen değiştir.
-4. API projesini çalıştırın.
-5. `CalorieTracker.Mobile` projesini derleyip çalıştırın.
+3. Backend'in gizli bilgilerini `dotnet user-secrets` ile tanımlayın. Üçü de zorunludur; `appsettings.Development.json` git tarafından takip edildiği için bu bilgileri oraya yazmayın:
+   ```bash
+   cd CalorieTracker.Api
+   dotnet user-secrets set "Jwt:Key" "<en az 32 karakterlik rastgele metin>"
+   dotnet user-secrets set "Gemini:ApiKey" "<Gemini API anahtarınız>"
+   dotnet user-secrets set "ConnectionStrings:Default" "<PostgreSQL bağlantı cümleniz>"
+   ```
+   Mobil tarafta base address zaten `MauiProgram.cs` içinde (`AddHttpClient("CalorieApi", ...)`) canlı deployment'a bağlı olarak ayarlı — sadece backend'i lokal çalıştırmak istersen değiştir.
+4. Veritabanı tablolarını oluşturun veya güncelleyin (yeni migration eklendiğinde tekrarlayın):
+   ```bash
+   dotnet tool install --global dotnet-ef
+   dotnet ef database update
+   ```
+5. API projesini çalıştırın.
+6. `CalorieTracker.Mobile` projesini derleyip çalıştırın.
 
-> ⚠️ Gerçek API anahtarlarını veya bağlantı cümlelerini `appsettings.json` içine commit etmeyin. Bunun yerine user secrets, ortam değişkenleri veya git tarafından izlenmeyen bir config dosyası kullanın.
+> ⚠️ Gerçek API anahtarlarını veya bağlantı cümlelerini `appsettings.json` içine commit etmeyin. Bunun yerine user secrets veya ortam değişkenleri kullanın (Render'da: `Jwt__Key`, `Gemini__ApiKey`, `ConnectionStrings__Default`).
 
 ---
 
