@@ -5,17 +5,14 @@
     <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
     <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
     
-    <data name="Today" xml:space="preserve"><value>BUGÜN</value></data>
-    <data name="Yesterday" xml:space="preserve"><value>DÜN</value></data>
-    <data name="DailyTotal" xml:space="preserve"><value>GÜNLÜK TOPLAM</value></data>
-    <data name="Kcal" xml:space="preserve"><value>KCAL</value></data>
-    <data name="Protein" xml:space="preserve"><value>PROTEİN</value></data>
-    <data name="Carbs" xml:space="preserve"><value>KARB</value></data>
-    <data name="Fat" xml:space="preserve"><value>YAĞ</value></data>
+    <data name="Today" xml:space="preserve"><value>Bugün</value></data>
+    <data name="Yesterday" xml:space="preserve"><value>Dün</value></data>
+    <data name="Protein" xml:space="preserve"><value>Protein</value></data>
+    <data name="Carbs" xml:space="preserve"><value>Karbonhidrat</value></data>
+    <data name="Fat" xml:space="preserve"><value>Yağ</value></data>
     <data name="FoodInputPlaceholder" xml:space="preserve"><value>Örn: Akşam 1 porsiyon iskender</value></data>
     <data name="Add" xml:space="preserve"><value>Ekle</value></data>
-    <data name="Consumed" xml:space="preserve"><value>TÜKETİLENLER</value></data>
-    <data name="Sort" xml:space="preserve"><value>Sırala ↕</value></data>
+    <data name="Sort" xml:space="preserve"><value>Sırala</value></data>
     <data name="SortCriteria" xml:space="preserve"><value>Sıralama Ölçütü</value></data>
     <data name="Cancel" xml:space="preserve"><value>İptal</value></data>
     <data name="ByMeal" xml:space="preserve"><value>Öğüne Göre</value></data>
@@ -28,11 +25,9 @@
     <data name="Code" xml:space="preserve"><value>Kodu</value></data>
     <data name="Ok" xml:space="preserve"><value>Tamam</value></data>
     <data name="ConnectionError" xml:space="preserve"><value>Bağlantı Hatası</value></data>
-    <data name="ActionsFor" xml:space="preserve"><value>{0} İşlemleri</value></data>
     <data name="Delete" xml:space="preserve"><value>Sil</value></data>
     <data name="AdjustWeight" xml:space="preserve"><value>Gramajı Ayarla</value></data>
     <data name="ChangeMeal" xml:space="preserve"><value>Öğünü Değiştir</value></data>
-    <data name="Current" xml:space="preserve"><value>Mevcut</value></data>
     <data name="EnterNewAmount" xml:space="preserve"><value>Yeni miktarı girin</value></data>
     <data name="SelectMeal" xml:space="preserve"><value>Öğün Seç</value></data>
     <data name="Morning" xml:space="preserve"><value>Sabah</value></data>
@@ -53,4 +48,31 @@
     <data name="FoodNotRecognized" xml:space="preserve"><value>Yiyecek Bulunamadı</value></data>
     <data name="FoodNotRecognizedMessage" xml:space="preserve"><value>Bu girişte bir yiyecek tanınmadı. Lütfen ne yediğinizi daha açık yazın.</value></data>
     <data name="InvalidAmount" xml:space="preserve"><value>Lütfen geçerli bir miktar girin.</value></data>
+    <data name="ProteinShort" xml:space="preserve"><value>P</value></data>
+    <data name="CarbsShort" xml:space="preserve"><value>K</value></data>
+    <data name="FatShort" xml:space="preserve"><value>Y</value></data>
+    <data name="DailyGoal" xml:space="preserve"><value>Günlük Hedef</value></data>
+    <data name="SetGoal" xml:space="preserve"><value>Günlük hedef belirle</value></data>
+    <data name="KcalLeft" xml:space="preserve"><value>{0} kcal kaldı</value></data>
+    <data name="KcalOver" xml:space="preserve"><value>{0} kcal fazla</value></data>
+    <data name="GoalReached" xml:space="preserve"><value>Hedefe ulaştınız</value></data>
+    <data name="GoalHint" xml:space="preserve"><value>Kaloriyi değiştirince makrolar otomatik dolar. Ardından her birini düzenleyebilirsiniz.</value></data>
+    <data name="GoalRange" xml:space="preserve"><value>{0:N0} ile {1:N0} arasında bir tam sayı girin.</value></data>
+    <data name="RemoveGoal" xml:space="preserve"><value>Hedefi Kaldır</value></data>
+    <data name="Save" xml:space="preserve"><value>Kaydet</value></data>
+    <data name="Increase" xml:space="preserve"><value>Artır</value></data>
+    <data name="Decrease" xml:space="preserve"><value>Azalt</value></data>
+    <data name="Calculating" xml:space="preserve"><value>Kalori hesaplanıyor</value></data>
+    <data name="ServerWaking" xml:space="preserve"><value>Sunucu uyanıyor. Bu bir dakikayı bulabilir.</value></data>
+    <data name="EmptyToday" xml:space="preserve"><value>Bugün henüz kayıt yok</value></data>
+    <data name="EmptyDay" xml:space="preserve"><value>Bu günde kayıt yok</value></data>
+    <data name="EmptyHint" xml:space="preserve"><value>Ne yediğinizi aşağıya yazın ya da bunlardan birini deneyin.</value></data>
+    <data name="Example1" xml:space="preserve"><value>Sabah 2 yumurta ve 1 dilim ekmek</value></data>
+    <data name="Example2" xml:space="preserve"><value>Öğle tavuk ve pilav</value></data>
+    <data name="Example3" xml:space="preserve"><value>1 muz</value></data>
+    <data name="LoadFailed" xml:space="preserve"><value>Kayıtlar yüklenemedi</value></data>
+    <data name="Retry" xml:space="preserve"><value>Tekrar Dene</value></data>
+    <data name="PreviousDay" xml:space="preserve"><value>Önceki gün</value></data>
+    <data name="NextDay" xml:space="preserve"><value>Sonraki gün</value></data>
+    <data name="Added" xml:space="preserve"><value>Eklendi, {0} kcal</value></data>
 </root>

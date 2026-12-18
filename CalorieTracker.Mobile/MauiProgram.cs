@@ -12,8 +12,10 @@ public static class MauiProgram
 			.UseMauiApp<App>()
 			.ConfigureFonts(fonts =>
 			{
-				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+				fonts.AddFont("Barlow-Medium.ttf", "BarlowMedium");
+				fonts.AddFont("Barlow-SemiBold.ttf", "BarlowSemiBold");
+				fonts.AddFont("BarlowCondensed-Bold.ttf", "BarlowCondensedBold");
+				fonts.AddFont("BarlowCondensed-ExtraBoldItalic.ttf", "BarlowLogo");
 			});
 
 #if DEBUG

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:CalorieTracker.Mobile.Resources.Strings"
+             x:Class="CalorieTracker.Mobile.Controls.AmountPanel">
+    <VerticalStackLayout Spacing="14">
+        <Grid ColumnDefinitions="56, *, 56" ColumnSpacing="8">
+            <Button Text="−" Style="{StaticResource StepButton}" SemanticProperties.Description="{x:Static strings:AppResources.Decrease}" Clicked="OnLessClicked" />
+            <Border Grid.Column="1" Stroke="{StaticResource PrimaryBlue}" StrokeThickness="2" BackgroundColor="White" Padding="8,0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="4" /></Border.StrokeShape>
+                <Entry x:Name="AmountEntry" Style="{StaticResource BigEntry}" MaxLength="12" ReturnType="Done" SemanticProperties.Description="{x:Static strings:AppResources.EnterNewAmount}" TextChanged="OnAmountChanged" Completed="OnSaveClicked" />
+            </Border>
+            <Button Grid.Column="2" Text="+" Style="{StaticResource StepButton}" SemanticProperties.Description="{x:Static strings:AppResources.Increase}" Clicked="OnMoreClicked" />
+        </Grid>
+        <Label x:Name="PreviewLabel" FontFamily="BarlowSemiBold" FontSize="16" HorizontalTextAlignment="Center" />
+        <Button x:Name="SaveButton" Text="{x:Static strings:AppResources.Save}" Style="{StaticResource MainButton}" Clicked="OnSaveClicked" />
+    </VerticalStackLayout>
+</ContentView>

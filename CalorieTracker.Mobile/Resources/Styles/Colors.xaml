@@ -27,6 +27,23 @@
     <Color x:Key="Gray900">#212121</Color>
     <Color x:Key="Gray950">#141414</Color>
 
+    <!-- ProCounter teması: uygulamanın renklerini buradan değiştirebilirsin -->
+    <Color x:Key="PrimaryBlue">#1E63F0</Color>
+    <Color x:Key="DeepBlue">#0B2E7A</Color>
+    <Color x:Key="SkyBlue">#E6EFFE</Color>
+    <Color x:Key="PageBlue">#F3F7FD</Color>
+    <Color x:Key="AccentYellow">#FFC93C</Color>
+    <Color x:Key="Lilac">#C9A9FF</Color>
+    <Color x:Key="LilacSoft">#F0E8FF</Color>
+    <Color x:Key="InkText">#0F1B3D</Color>
+    <Color x:Key="MutedText">#5A6887</Color>
+    <Color x:Key="CardBorder">#CFDCF5</Color>
+    <Color x:Key="DangerRed">#C2344F</Color>
+    <!-- Logodaki yiyeceklerden: tavuk = protein, muz = karbonhidrat, lila = yağ -->
+    <Color x:Key="ProteinColor">#FF9A5C</Color>
+    <Color x:Key="CarbsColor">#FFC93C</Color>
+    <Color x:Key="FatColor">#C9A9FF</Color>
+
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>

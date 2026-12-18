@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:CalorieTracker.Mobile.Resources.Strings"
+             x:Class="CalorieTracker.Mobile.Controls.GoalPanel">
+    <VerticalStackLayout Spacing="14">
+        <Grid ColumnDefinitions="56, *, 56" ColumnSpacing="8">
+            <Button Text="−" Style="{StaticResource StepButton}" SemanticProperties.Description="{x:Static strings:AppResources.Decrease}" Clicked="OnLessClicked" />
+            <Border Grid.Column="1" Stroke="{StaticResource PrimaryBlue}" StrokeThickness="2" BackgroundColor="White" Padding="8,0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="4" /></Border.StrokeShape>
+                <Entry x:Name="CaloriesEntry" Style="{StaticResource BigEntry}" Keyboard="Numeric" MaxLength="5" SemanticProperties.Description="{x:Static strings:AppResources.DailyGoal}" TextChanged="OnCaloriesChanged" />
+            </Border>
+            <Button Grid.Column="2" Text="+" Style="{StaticResource StepButton}" SemanticProperties.Description="{x:Static strings:AppResources.Increase}" Clicked="OnMoreClicked" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*, *, *" RowDefinitions="4, Auto, Auto" ColumnSpacing="8" RowSpacing="2">
+            <BoxView BackgroundColor="{StaticResource ProteinColor}" CornerRadius="0" />
+            <BoxView Grid.Column="1" BackgroundColor="{StaticResource CarbsColor}" CornerRadius="0" />
+            <BoxView Grid.Column="2" BackgroundColor="{StaticResource FatColor}" CornerRadius="0" />
+            <Label Grid.Row="1" Text="{x:Static strings:AppResources.Protein}" Style="{StaticResource FieldLabel}" />
+            <Label Grid.Row="1" Grid.Column="1" Text="{x:Static strings:AppResources.Carbs}" Style="{StaticResource FieldLabel}" />
+            <Label Grid.Row="1" Grid.Column="2" Text="{x:Static strings:AppResources.Fat}" Style="{StaticResource FieldLabel}" />
+            <Border Grid.Row="2" Style="{StaticResource FieldBorder}">
+                <Entry x:Name="ProteinEntry" Style="{StaticResource FieldEntry}" SemanticProperties.Description="{x:Static strings:AppResources.Protein}" TextChanged="OnMacroChanged" />
+            </Border>
+            <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource FieldBorder}">
+                <Entry x:Name="CarbsEntry" Style="{StaticResource FieldEntry}" SemanticProperties.Description="{x:Static strings:AppResources.Carbs}" TextChanged="OnMacroChanged" />
+            </Border>
+            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource FieldBorder}">
+                <Entry x:Name="FatEntry" Style="{StaticResource FieldEntry}" SemanticProperties.Description="{x:Static strings:AppResources.Fat}" TextChanged="OnMacroChanged" />
+            </Border>
+        </Grid>
+
+        <Label x:Name="HintLabel" FontFamily="BarlowMedium" FontSize="14" />
+        <Button x:Name="SaveButton" Text="{x:Static strings:AppResources.Save}" Style="{StaticResource MainButton}" Clicked="OnSaveClicked" />
+        <Button x:Name="RemoveButton" Text="{x:Static strings:AppResources.RemoveGoal}" Style="{StaticResource QuietButton}" Clicked="OnRemoveClicked" />
+    </VerticalStackLayout>
+</ContentView>
