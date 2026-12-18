@@ -37,7 +37,7 @@ namespace CalorieTracker.Api.Migrations
                         .HasColumnType("double precision");
 
                     b.Property<DateTime>("ConsumedDate")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("date");
 
                     b.Property<double>("FatGrams")
                         .HasColumnType("double precision");

@@ -21,8 +21,10 @@ var jwtIssuer = jwtSection["Issuer"] ?? "CalorieTracker.Api";
 var jwtAudience = jwtSection["Audience"] ?? "CalorieTracker.Client";
 
 var jwtExpireDays = double.TryParse(jwtSection["ExpireDays"], out var d) ? d : 30;
+var refreshGraceDays = double.TryParse(jwtSection["RefreshGraceDays"], out var g) ? g : 365;
 
-builder.Services.AddHttpClient<GeminiService>();
+// Must stay below the mobile client's timeout, so the server never saves a meal the client has already given up on.
+builder.Services.AddHttpClient<GeminiService>(client => client.Timeout = TimeSpan.FromSeconds(30));
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
@@ -86,7 +88,11 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("TokenLimit", context =>
     {
-        var key = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        // Render is behind Cloudflare: RemoteIpAddress is the proxy, and X-Forwarded-For can be forged by the client.
+        var key = context.Request.Headers["CF-Connecting-IP"].FirstOrDefault()
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown";
+
         return RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: key,
             factory: _ => new FixedWindowRateLimiterOptions
@@ -104,9 +110,10 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// After authentication, because the per-user limits read the user id from the token.
+app.UseRateLimiter();
 
 app.MapPost("/api/token", () =>
 {
@@ -157,6 +164,8 @@ app.MapPost("/api/refresh-token", (
             ValidateLifetime = false 
         }, out var validatedToken);
 
+        if (validatedToken.ValidTo.AddDays(refreshGraceDays) < DateTime.UtcNow) return Results.Unauthorized();
+
         var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Results.Unauthorized();
 
@@ -185,7 +194,8 @@ app.MapPost("/api/analyze-food", async (
     GeminiService geminiService,
     AppDbContext dbContext,
     ClaimsPrincipal principal,
-    ILoggerFactory loggerFactory) =>
+    ILoggerFactory loggerFactory,
+    CancellationToken cancellationToken) =>
 {
     var logger = loggerFactory.CreateLogger("AnalyzeFood");
     var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -199,7 +209,7 @@ app.MapPost("/api/analyze-food", async (
 
     try
     {
-        var result = await geminiService.AnalyzeFoodAsync(userInput);
+        var result = await geminiService.AnalyzeFoodAsync(userInput, cancellationToken);
         if (result != null && result.Count > 0)
         {
             foreach (var food in result)
@@ -209,7 +219,7 @@ app.MapPost("/api/analyze-food", async (
             }
 
             dbContext.FoodItems.AddRange(result);
-            await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
         return Results.Ok(result);
     }
@@ -217,9 +227,14 @@ app.MapPost("/api/analyze-food", async (
     {
         return Results.BadRequest(ex.Message);
     }
-    catch (InvalidOperationException ex)
+    catch (GeminiException ex)
     {
-        return Results.BadRequest(ex.Message);
+        logger.LogWarning(ex, "Gemini request failed. UserId: {UserId}", userId);
+        return Results.Problem(ex.Message, statusCode: ex.StatusCode);
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
     }
     catch (Exception ex)
     {
@@ -278,6 +293,12 @@ app.MapPut("/api/update-food/{id}", async (
         return Results.BadRequest("Calories must be between 0 and 10000.");
     if (updatedFood.ProteinGrams < 0 || updatedFood.CarbsGrams < 0 || updatedFood.FatGrams < 0)
         return Results.BadRequest("Macro values cannot be negative.");
+    if (updatedFood.ProteinGrams > 10000 || updatedFood.CarbsGrams > 10000 || updatedFood.FatGrams > 10000)
+        return Results.BadRequest("Macro values are too high.");
+    if (updatedFood.Portion is null || updatedFood.Portion.Length > 200)
+        return Results.BadRequest("Portion must be a maximum of 200 characters.");
+    if (!Enum.IsDefined(updatedFood.MealType))
+        return Results.BadRequest("Invalid meal type.");
 
     var food = await dbContext.FoodItems
         .FirstOrDefaultAsync(f => f.Id == id && f.UserId == userId);

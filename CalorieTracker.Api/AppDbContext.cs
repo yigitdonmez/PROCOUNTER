@@ -15,5 +15,10 @@ public class AppDbContext : DbContext
 
         builder.Entity<FoodItemDto>()
             .HasIndex(f => new { f.UserId, f.ConsumedDate });
+
+        // A calendar day, not a moment in time: must not shift with the server's time zone.
+        builder.Entity<FoodItemDto>()
+            .Property(f => f.ConsumedDate)
+            .HasColumnType("date");
     }
 }
