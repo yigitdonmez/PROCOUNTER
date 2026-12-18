@@ -22,7 +22,9 @@ AI-powered, cross-platform calorie and macro-nutrient tracker built with .NET MA
 - **🧠 AI-Powered Natural Language Processing** — Powered by the **Gemini API**, the app parses complex, natural-language food descriptions and calculates calories, protein, carbs, and fat automatically.
 - **🌍 True Dynamic Localization** — Seamless English/Turkish support via custom XAML `ValueConverter`s and `AppResources`. The UI language switches instantly, with no app restart required.
 - **🎨 Modern, Responsive UI/UX**
-  - A custom "Breathing Glow" effect that animates and changes color based on the user's daily calorie threshold (e.g., >500 kcal).
+  - A daily goal for calories and macros, stored on the device. An animated wave rises behind the numbers and changes color as the day gets closer to the goal, around a ring of equalizer bars.
+  - A week strip where every day fills up towards the goal, and foods grouped by meal.
+  - Every option, question, and message slides up in one bottom sheet.
   - A clean, native-feeling interface achieved by overriding default platform behaviors (e.g., globally removing the native Android `Entry` underline via `EntryHandler` mapping).
 - **☁️ Cloud-Native Architecture** — Backend deployed on **Render**, backed by a serverless **PostgreSQL** database hosted on **Neon**.
 - **🔐 Secure Sessions** — JWT-based authentication for secure, private user data management.
@@ -90,7 +92,9 @@ Just download the `procounter_first_release.apk` file to your android device or 
 - **🧠 Yapay Zeka Destekli Doğal Dil İşleme** — **Gemini API** entegrasyonu sayesinde uygulama, karmaşık yemek tariflerini veya günlük konuşma dilindeki girdileri anlar; kalori, protein, karbonhidrat ve yağ değerlerini otomatik hesaplar.
 - **🌍 Tam Dinamik Lokalizasyon** — XAML `ValueConverter` mimarisi ve `AppResources` kullanılarak İngilizce/Türkçe dil desteği eklenmiştir. Dil değişimi, uygulamayı yeniden başlatmadan anında gerçekleşir.
 - **🎨 Modern ve Akıcı UI/UX**
-  - Günlük kalori tüketimi belirli bir eşiği (örn. 500 kcal) aştığında devreye giren, renk değiştiren "Breathing Glow" animasyonu.
+  - Cihazda saklanan günlük kalori ve makro hedefi. Gün hedefe yaklaştıkça sayıların arkasında yükselen ve renk değiştiren bir dalga ile equalizer çubuklarından oluşan bir hedef halkası.
+  - Her günün hedefe göre dolduğu hafta şeridi ve öğünlere göre gruplanmış yemek listesi.
+  - Bütün seçenekler, sorular ve mesajlar tek bir alt panelde, aşağıdan kayarak açılır.
   - Android'in varsayılan alt çizgili `Entry` tasarımı gibi platforma özgü detaylar `EntryHandler` üzerinden ezilerek modern ve temiz bir arayüz elde edilmiştir.
 - **☁️ Bulut Tabanlı Mimari** — Backend **Render** üzerinde barındırılır; veritabanı olarak **Neon** üzerinde çalışan sunucusuz **PostgreSQL** kullanılır.
 - **🔐 Güvenli Oturum Yönetimi** — Kullanıcı verilerinin gizliliği için JWT tabanlı kimlik doğrulama uygulanmıştır.
