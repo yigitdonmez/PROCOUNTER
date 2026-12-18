@@ -2,6 +2,7 @@
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
+using AndroidX.Core.View;
 
 namespace CalorieTracker.Mobile
 {
@@ -12,12 +13,21 @@ namespace CalorieTracker.Mobile
         {
             base.OnCreate(savedInstanceState);
 
-            if (Build.VERSION.SdkInt >= BuildVersionCodes.Lollipop)
+            if (Window is { } window)
             {
-                var color = Android.Graphics.Color.ParseColor("#0F0F13"); 
+                // Dark icons need Android 8 for both bars. Older versions keep dark bars with light icons.
+                bool lightBars = OperatingSystem.IsAndroidVersionAtLeast(26);
+                var color = Android.Graphics.Color.ParseColor(lightBars ? "#F3F7FD" : "#0F0F13");
                 #pragma warning disable CA1422
-                Window?.SetStatusBarColor(color);
-                Window?.SetNavigationBarColor(color);
+                window.SetStatusBarColor(color);
+                window.SetNavigationBarColor(color);
+                #pragma warning restore CA1422
+
+                if (WindowCompat.GetInsetsController(window, window.DecorView) is { } bars)
+                {
+                    bars.AppearanceLightStatusBars = lightBars;
+                    bars.AppearanceLightNavigationBars = lightBars;
+                }
             }
         }
     }

@@ -52,7 +52,8 @@ public class WeekStrip : ContentView
             day.View.BackgroundColor = isSelected ? Selected : Colors.White;
             day.View.Stroke = isSelected ? Selected : Border;
             day.View.Opacity = isFuture ? 0.45 : 1;
-            day.Tap.IsEnabled = !isFuture;
+            // Hidden, not disabled: a disabled button gets the default gray background and covers the day.
+            day.Tap.IsVisible = !isFuture;
             SemanticProperties.SetDescription(day.Tap, $"{day.Date:D}, {kcal:N0} kcal");
 
             // Without a goal there is nothing to measure against, so a low fill only marks days that have records.
