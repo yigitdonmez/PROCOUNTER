@@ -33,7 +33,6 @@ public static class AppResources
     public static string ByName => GetString("ByName");
     public static string ApiError => GetString("ApiError");
     public static string Code => GetString("Code");
-    public static string Detail => GetString("Detail");
     public static string Ok => GetString("Ok");
     public static string ConnectionError => GetString("ConnectionError");
     public static string ActionsFor => GetString("ActionsFor");
@@ -50,7 +49,15 @@ public static class AppResources
     public static string UnknownMeal => GetString("UnknownMeal");
     public static string ServerUnreachable => GetString("ServerUnreachable");
     public static string DataError => GetString("DataError");
-    public static string RecordsLoadError => GetString("RecordsLoadError");
     public static string Settings => GetString("Settings");
     public static string Language => GetString("Language");
+    public static string TooManyRequests => GetString("TooManyRequests");
+    public static string EntryRejected => GetString("EntryRejected");
+    public static string ServerError => GetString("ServerError");
+    public static string SessionInvalid => GetString("SessionInvalid");
+    public static string SessionInvalidMessage => GetString("SessionInvalidMessage");
+    public static string StartNewSession => GetString("StartNewSession");
+    public static string FoodNotRecognized => GetString("FoodNotRecognized");
+    public static string FoodNotRecognizedMessage => GetString("FoodNotRecognizedMessage");
+    public static string InvalidAmount => GetString("InvalidAmount");
 }

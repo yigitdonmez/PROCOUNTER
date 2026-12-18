@@ -26,7 +26,6 @@
     <data name="ByName" xml:space="preserve"><value>İsme Göre (A-Z)</value></data>
     <data name="ApiError" xml:space="preserve"><value>API Hatası</value></data>
     <data name="Code" xml:space="preserve"><value>Kodu</value></data>
-    <data name="Detail" xml:space="preserve"><value>Detay</value></data>
     <data name="Ok" xml:space="preserve"><value>Tamam</value></data>
     <data name="ConnectionError" xml:space="preserve"><value>Bağlantı Hatası</value></data>
     <data name="ActionsFor" xml:space="preserve"><value>{0} İşlemleri</value></data>
@@ -43,7 +42,15 @@
     <data name="UnknownMeal" xml:space="preserve"><value>Bilinmeyen Öğün</value></data>
     <data name="ServerUnreachable" xml:space="preserve"><value>Sunucuya ulaşılamıyor. Ağ bağlantınızı kontrol edin.</value></data>
     <data name="DataError" xml:space="preserve"><value>Veri Hatası</value></data>
-    <data name="RecordsLoadError" xml:space="preserve"><value>Kayıtlar yüklenirken bir sorun oluştu:</value></data>
     <data name="Settings" xml:space="preserve"><value>Ayarlar</value></data>
     <data name="Language" xml:space="preserve"><value>Dil</value></data>
+    <data name="TooManyRequests" xml:space="preserve"><value>Çok fazla istek gönderildi. Lütfen bir dakika bekleyip tekrar deneyin.</value></data>
+    <data name="EntryRejected" xml:space="preserve"><value>Bu giriş kabul edilmedi. Lütfen yemeği ve miktarı kontrol edip tekrar deneyin.</value></data>
+    <data name="ServerError" xml:space="preserve"><value>Sunucuda bir sorun oluştu. Lütfen tekrar deneyin.</value></data>
+    <data name="SessionInvalid" xml:space="preserve"><value>Oturum Doğrulanamadı</value></data>
+    <data name="SessionInvalidMessage" xml:space="preserve"><value>Sunucu bu cihazın oturumunu artık kabul etmiyor. Daha sonra tekrar deneyebilir veya yeni bir oturum başlatabilirsiniz. Yeni oturumda önceki kayıtlarınız görünmez.</value></data>
+    <data name="StartNewSession" xml:space="preserve"><value>Yeni Oturum Başlat</value></data>
+    <data name="FoodNotRecognized" xml:space="preserve"><value>Yiyecek Bulunamadı</value></data>
+    <data name="FoodNotRecognizedMessage" xml:space="preserve"><value>Bu girişte bir yiyecek tanınmadı. Lütfen ne yediğinizi daha açık yazın.</value></data>
+    <data name="InvalidAmount" xml:space="preserve"><value>Lütfen geçerli bir miktar girin.</value></data>
 </root>

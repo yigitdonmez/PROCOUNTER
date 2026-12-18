@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CalorieTracker.Shared;
@@ -35,6 +36,13 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
     private Color _currentGlowColor = Colors.Transparent;
     private int _dateChangeClickCount = 0;
 
+    private static readonly SemaphoreSlim _tokenLock = new(1, 1);
+    private CancellationTokenSource? _loadCts;
+    private bool _isLoading = false;
+    private int _pendingRequests = 0;
+    private DateTime _today = DateTime.Today;
+    private Window? _subscribedWindow;
+
     public MainPage(IHttpClientFactory httpClientFactory)
     {
         _httpClientFactory = httpClientFactory;
@@ -54,26 +62,34 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
         _httpClient = httpClientFactory.CreateClient("CalorieApi");
 
         MainDatePicker.MaximumDate = DateTime.Today;
-        MainDatePicker.MinimumDate = DateTime.Today.AddYears(-1);
 
         BarsView.Drawable = _equalizer;
     }
     
     private async Task<string> GetOrCreateTokenAsync()
     {
-        var existingToken = await SecureStorage.Default.GetAsync("auth_token");
-        if (!string.IsNullOrEmpty(existingToken)) return existingToken; 
-
-        var response = await _httpClient.PostAsync($"/api/token", null);
-        response.EnsureSuccessStatusCode();
-
-        var authResult = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
-        if(authResult != null && !string.IsNullOrEmpty(authResult.Token))
+        // One caller at a time: two parallel first requests would create two users and lose one's records.
+        await _tokenLock.WaitAsync();
+        try
         {
-             await SecureStorage.Default.SetAsync("auth_token", authResult.Token);
-             return authResult.Token;
+            var existingToken = await SecureStorage.Default.GetAsync("auth_token");
+            if (!string.IsNullOrEmpty(existingToken)) return existingToken;
+
+            var response = await _httpClient.PostAsync($"/api/token", null);
+            response.EnsureSuccessStatusCode();
+
+            var authResult = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
+            if(authResult != null && !string.IsNullOrEmpty(authResult.Token))
+            {
+                 await SecureStorage.Default.SetAsync("auth_token", authResult.Token);
+                 return authResult.Token;
+            }
+            return string.Empty;
         }
-        return string.Empty;
+        finally
+        {
+            _tokenLock.Release();
+        }
     }
     
     private async Task EnsureAuthorizedClient()
@@ -83,6 +99,72 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
         {
              _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
+    }
+
+    // Runs a server change and reports any failure to the user. The list must only be updated when this returns true.
+    private async Task<bool> TrySendAsync(Func<Task> send)
+    {
+        Exception? error = null;
+        ChangePendingRequests(+1);
+        try
+        {
+            await EnsureAuthorizedClient();
+            await send();
+        }
+        catch (Exception ex)
+        {
+            error = ex;
+        }
+        finally
+        {
+            ChangePendingRequests(-1);
+        }
+
+        if (error == null) return true;
+        await ShowErrorAsync(error);
+        return false;
+    }
+
+    private void ChangePendingRequests(int change)
+    {
+        _pendingRequests += change;
+        BusyIndicator.IsRunning = BusyIndicator.IsVisible = _pendingRequests > 0;
+    }
+
+    private async Task ShowErrorAsync(Exception error)
+    {
+        switch (error)
+        {
+            case HttpRequestException { StatusCode: HttpStatusCode.Unauthorized }:
+                await OfferNewSessionAsync();
+                break;
+            case HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests }:
+                await DisplayAlertAsync(AppResources.ApiError, AppResources.TooManyRequests, AppResources.Ok);
+                break;
+            case HttpRequestException { StatusCode: HttpStatusCode.BadRequest }:
+                await DisplayAlertAsync(AppResources.ApiError, AppResources.EntryRejected, AppResources.Ok);
+                break;
+            case HttpRequestException { StatusCode: { } code }:
+                await DisplayAlertAsync(AppResources.ApiError, $"{AppResources.ServerError}\n{AppResources.Code}: {(int)code}", AppResources.Ok);
+                break;
+            case HttpRequestException or OperationCanceledException:
+                await DisplayAlertAsync(AppResources.ConnectionError, AppResources.ServerUnreachable, AppResources.Ok);
+                break;
+            default:
+                await DisplayAlertAsync(AppResources.DataError, error.Message, AppResources.Ok);
+                break;
+        }
+    }
+
+    // The server rejected both the token and its renewal. The token is the only key to the user's records,
+    // so it is never dropped without asking.
+    private async Task OfferNewSessionAsync()
+    {
+        bool startNew = await DisplayAlertAsync(AppResources.SessionInvalid, AppResources.SessionInvalidMessage, AppResources.StartNewSession, AppResources.Cancel);
+        if (!startNew) return;
+
+        SecureStorage.Default.Remove("auth_token");
+        await LoadFoodsForDate(_currentViewDate);
     }
 
     private async void OnSettingsClicked(object? sender, EventArgs e)
@@ -137,33 +219,65 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
         string userInput = FoodInput.Text;
         if (string.IsNullOrWhiteSpace(userInput)) return;
 
+        AddButton.IsEnabled = false;
         try
         {
-            await EnsureAuthorizedClient();
-            string dateQuery = _currentViewDate.ToString("yyyy-MM-dd");
-            var response = await _httpClient.PostAsJsonAsync($"/api/analyze-food?date={dateQuery}", userInput);
+            if (MoveToNewDayIfNeeded()) await ChangeDateAsync(_currentViewDate);
 
-            if (response.IsSuccessStatusCode)
+            DateTime targetDate = _currentViewDate;
+            List<FoodItemDto>? returnedFoods = null;
+
+            bool sent = await TrySendAsync(async () =>
             {
-                var returnedFoods = await response.Content.ReadFromJsonAsync<List<FoodItemDto>>();
-                if (returnedFoods != null)
-                {
-                    foreach (var food in returnedFoods) FoodItems.Add(food);
-                    RecalculateTotals();
-                    FoodInput.Text = string.Empty;
-                }
-            }
-            else
+                string dateQuery = targetDate.ToString("yyyy-MM-dd");
+                var response = await _httpClient.PostAsJsonAsync($"/api/analyze-food?date={dateQuery}", userInput);
+                response.EnsureSuccessStatusCode();
+                returnedFoods = await response.Content.ReadFromJsonAsync<List<FoodItemDto>>();
+            });
+            if (!sent) return;
+
+            if (returnedFoods == null || returnedFoods.Count == 0)
             {
-                string errorDetail = await response.Content.ReadAsStringAsync();
-                await DisplayAlertAsync(AppResources.ApiError, $"{AppResources.Code}: {response.StatusCode}\n{AppResources.Detail}: {errorDetail}", AppResources.Ok);
+                await DisplayAlertAsync(AppResources.FoodNotRecognized, AppResources.FoodNotRecognizedMessage, AppResources.Ok);
+                return;
             }
+
+            if (FoodInput.Text == userInput) FoodInput.Text = string.Empty;
+
+            // The user may have moved to another day while waiting; the food is saved and will show on its own day.
+            if (targetDate != _currentViewDate) return;
+
+            if (_isLoading)
+            {
+                await LoadFoodsForDate(_currentViewDate);
+                return;
+            }
+
+            foreach (var food in returnedFoods)
+                if (FoodItems.All(f => f.Id != food.Id)) FoodItems.Add(food);
+            RecalculateTotals();
         }
-        catch (Exception ex)
+        finally
         {
-            await DisplayAlertAsync(AppResources.ConnectionError, ex.Message, AppResources.Ok);
+            AddButton.IsEnabled = true;
         }
     }
+
+    // Looks the item up by Id, because the list may have been reloaded while the request was running.
+    private void ReplaceFood(FoodItemDto updatedFood)
+    {
+        var existing = FoodItems.FirstOrDefault(f => f.Id == updatedFood.Id);
+        if (existing == null) return;
+
+        FoodItems[FoodItems.IndexOf(existing)] = updatedFood;
+        RecalculateTotals();
+    }
+
+    private Task<bool> UpdateFoodAsync(FoodItemDto updatedFood) => TrySendAsync(async () =>
+    {
+        var response = await _httpClient.PutAsJsonAsync($"/api/update-food/{updatedFood.Id}", updatedFood);
+        response.EnsureSuccessStatusCode();
+    });
 
     private void RecalculateTotals()
     {
@@ -182,28 +296,35 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
 
         if (action == AppResources.Delete)
         {
-            FoodItems.Remove(selectedFood);
-            RecalculateTotals();
-            await EnsureAuthorizedClient();
-            await _httpClient.DeleteAsync($"/api/delete-food/{selectedFood.Id}");
+            bool deleted = await TrySendAsync(async () =>
+            {
+                var response = await _httpClient.DeleteAsync($"/api/delete-food/{selectedFood.Id}");
+                // Not found means it is already gone, for example after a retry.
+                if (response.StatusCode != HttpStatusCode.NotFound) response.EnsureSuccessStatusCode();
+            });
+
+            if (deleted && FoodItems.FirstOrDefault(f => f.Id == selectedFood.Id) is { } existing)
+            {
+                FoodItems.Remove(existing);
+                RecalculateTotals();
+            }
         }
         else if (action == AppResources.AdjustWeight)
         {
-            var match = System.Text.RegularExpressions.Regex.Match(selectedFood.Portion, @"[0-9]+([.,][0-9]+)?");
-            double currentAmount = 1; 
-            string unit = selectedFood.Portion;
+            var (currentAmount, unit) = PortionHelper.Parse(selectedFood.Portion);
 
-            if (match.Success)
+            string result = await DisplayPromptAsync(AppResources.AdjustWeight, $"{AppResources.Current}: {selectedFood.Portion}\n{AppResources.EnterNewAmount} ({unit}):", initialValue: PortionHelper.Format(currentAmount));
+
+            if (string.IsNullOrWhiteSpace(result))
             {
-                double.TryParse(match.Value.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out currentAmount);
-                unit = selectedFood.Portion.Replace(match.Value, "").Trim();
+                // Cancelled
             }
-
-            string result = await DisplayPromptAsync(AppResources.AdjustWeight, $"{AppResources.Current}: {selectedFood.Portion}\n{AppResources.EnterNewAmount} ({unit}):", initialValue: currentAmount.ToString());
-            
-            if (!string.IsNullOrWhiteSpace(result) && double.TryParse(result.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double newAmount) && newAmount > 0)
+            else if (!PortionHelper.TryScale(selectedFood.Portion, result, out string newPortion, out double multiplier))
             {
-                double multiplier = newAmount / currentAmount;
+                await DisplayAlertAsync(AppResources.AdjustWeight, AppResources.InvalidAmount, AppResources.Ok);
+            }
+            else
+            {
                 var updatedFood = new FoodItemDto
                 {
                     Id = selectedFood.Id,
@@ -212,18 +333,14 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
                     FoodName = selectedFood.FoodName,
                     IsFound = selectedFood.IsFound,
                     MealType = selectedFood.MealType,
-                    Portion = $"{newAmount} {unit}".Trim(),
-                    Calories = selectedFood.Calories * multiplier,
-                    ProteinGrams = selectedFood.ProteinGrams * multiplier,
-                    CarbsGrams = selectedFood.CarbsGrams * multiplier,
-                    FatGrams = selectedFood.FatGrams * multiplier
+                    Portion = newPortion,
+                    Calories = Math.Round(selectedFood.Calories * multiplier, 2),
+                    ProteinGrams = Math.Round(selectedFood.ProteinGrams * multiplier, 2),
+                    CarbsGrams = Math.Round(selectedFood.CarbsGrams * multiplier, 2),
+                    FatGrams = Math.Round(selectedFood.FatGrams * multiplier, 2)
                 };
 
-                int index = FoodItems.IndexOf(selectedFood);
-                FoodItems[index] = updatedFood;
-                RecalculateTotals();
-                await EnsureAuthorizedClient();
-                await _httpClient.PutAsJsonAsync($"/api/update-food/{updatedFood.Id}", updatedFood);
+                if (await UpdateFoodAsync(updatedFood)) ReplaceFood(updatedFood);
             }
         }
         else if (action == AppResources.ChangeMeal)
@@ -254,10 +371,7 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
                     MealType = parsedType
                 };
 
-                int index = FoodItems.IndexOf(selectedFood);
-                FoodItems[index] = updatedFood;
-                await EnsureAuthorizedClient();
-                await _httpClient.PutAsJsonAsync($"/api/update-food/{updatedFood.Id}", updatedFood);
+                if (await UpdateFoodAsync(updatedFood)) ReplaceFood(updatedFood);
             }
         }
 
@@ -267,42 +381,78 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _subscribedWindow = Window;
+        if (_subscribedWindow != null) _subscribedWindow.Resumed += OnWindowResumed;
+
         UpdateDynamicEffects(TotalCalories);
+        MoveToNewDayIfNeeded();
         await LoadFoodsForDate(_currentViewDate);
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        if (_subscribedWindow != null) _subscribedWindow.Resumed -= OnWindowResumed;
+        _subscribedWindow = null;
+
+        _loadCts?.Cancel();
         _barsWanted = false;
         StopBars();
     }
 
+    private async void OnWindowResumed(object? sender, EventArgs e)
+    {
+        if (MoveToNewDayIfNeeded()) await ChangeDateAsync(_currentViewDate);
+        else UpdateDateUI();
+    }
+
+    // Returns true when midnight has passed while "today" was on screen, so the view has to follow to the new day.
+    private bool MoveToNewDayIfNeeded()
+    {
+        if (_today == DateTime.Today) return false;
+
+        bool wasViewingToday = _currentViewDate == _today;
+        _today = DateTime.Today;
+        MainDatePicker.MaximumDate = _today;
+        if (wasViewingToday) _currentViewDate = _today;
+        return wasViewingToday;
+    }
+
     private async Task LoadFoodsForDate(DateTime targetDate)
     {
+        // Only the latest request may fill the list; otherwise a late answer mixes two days.
+        _loadCts?.Cancel();
+        var loadCts = _loadCts = new CancellationTokenSource();
+
         UpdateDateUI();
         FoodItems.Clear();
+        RecalculateTotals();
 
+        Exception? error = null;
+        _isLoading = true;
+        ChangePendingRequests(+1);
         try
         {
             await EnsureAuthorizedClient();
             string dateString = targetDate.ToString("yyyy-MM-dd");
-            var savedFoods = await _httpClient.GetFromJsonAsync<List<FoodItemDto>>($"/api/get-foods/{dateString}");
+            var savedFoods = await _httpClient.GetFromJsonAsync<List<FoodItemDto>>($"/api/get-foods/{dateString}", loadCts.Token);
+            if (loadCts.IsCancellationRequested) return;
 
-            if (savedFoods != null)
-            {
-                foreach (var food in savedFoods) FoodItems.Add(food);
-                RecalculateTotals();
-            }
-        }
-        catch (HttpRequestException)
-        {
-            await DisplayAlertAsync(AppResources.ConnectionError, AppResources.ServerUnreachable, AppResources.Ok);
+            FoodItems.Clear();
+            foreach (var food in savedFoods ?? new()) FoodItems.Add(food);
+            RecalculateTotals();
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync(AppResources.DataError, $"{AppResources.RecordsLoadError} {ex.Message}", AppResources.Ok);
+            if (!loadCts.IsCancellationRequested) error = ex;
         }
+        finally
+        {
+            if (_loadCts == loadCts) _isLoading = false;
+            ChangePendingRequests(-1);
+        }
+
+        if (error != null) await ShowErrorAsync(error);
     }
 
     private void UpdateDateUI()
@@ -321,25 +471,31 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
 
     private async void OnPrevDayClicked(object? sender, EventArgs e)
     {
-        _currentViewDate = _currentViewDate.AddDays(-1);
-        var currentClick = ++_dateChangeClickCount;
-        await Task.Delay(300);
-        if (currentClick == _dateChangeClickCount) await LoadFoodsForDate(_currentViewDate);
+        MoveToNewDayIfNeeded();
+        await ChangeDateAsync(_currentViewDate.AddDays(-1), waitForMoreClicks: true);
     }
 
     private async void OnNextDayClicked(object? sender, EventArgs e)
     {
+        MoveToNewDayIfNeeded();
         if (_currentViewDate.Date >= DateTime.Today) return;
-        _currentViewDate = _currentViewDate.AddDays(1);
-        
-        var currentClick = ++_dateChangeClickCount;
-        await Task.Delay(300);
+        await ChangeDateAsync(_currentViewDate.AddDays(1), waitForMoreClicks: true);
+    }
 
-        if (currentClick == _dateChangeClickCount)
-        {
-            await LoadFoodsForDate(_currentViewDate);
-            MainDatePicker.Date = _currentViewDate;
-        }
+    private async Task ChangeDateAsync(DateTime newDate, bool waitForMoreClicks = false)
+    {
+        _currentViewDate = newDate.Date;
+        MainDatePicker.Date = _currentViewDate;
+
+        // Leave the old day right away, so its records are never shown or edited under the new date.
+        _loadCts?.Cancel();
+        UpdateDateUI();
+        FoodItems.Clear();
+        RecalculateTotals();
+
+        var currentClick = ++_dateChangeClickCount;
+        if (waitForMoreClicks) await Task.Delay(300);
+        if (currentClick == _dateChangeClickCount) await LoadFoodsForDate(_currentViewDate);
     }
 
     private void UpdateDynamicEffects(double totalCalories)
@@ -355,7 +511,8 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
         _equalizer.Level = GetBarLevel(totalCalories);
         AnimateColorTransition(GetTargetGlowColor(totalCalories));
 
-        if (BarsView.Opacity < 1) _ = BarsView.FadeToAsync(1, 600, Easing.CubicOut);
+        // Always restart the fade-in: it also cancels a fade-out that has only just begun.
+        _ = BarsView.FadeToAsync(1, 600, Easing.CubicOut);
         StartBars();
     }
 
@@ -435,7 +592,6 @@ public partial class MainPage : ContentPage, INotifyPropertyChanged
     private async void OnDateSelected(object? sender, DateChangedEventArgs e)
     {
         if (!e.NewDate.HasValue || _currentViewDate.Date == e.NewDate.Value.Date) return;
-        _currentViewDate = e.NewDate.Value.Date;
-        await LoadFoodsForDate(_currentViewDate);
+        await ChangeDateAsync(e.NewDate.Value);
     }
 }

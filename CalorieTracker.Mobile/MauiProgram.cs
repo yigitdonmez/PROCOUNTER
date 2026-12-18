@@ -27,7 +27,8 @@ public static class MauiProgram
 		builder.Services.AddHttpClient("CalorieApi", client =>
 		{
 			client.BaseAddress = new Uri("https://procounter.onrender.com");
-			client.Timeout = TimeSpan.FromSeconds(30);
+			// A sleeping Render instance needs 30-60 s to wake up, plus up to 30 s for the food analysis.
+			client.Timeout = TimeSpan.FromSeconds(100);
 		})
 		.ConfigurePrimaryHttpMessageHandler(() =>
 		{

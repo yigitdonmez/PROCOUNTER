@@ -46,6 +46,11 @@ public class TokenRefreshHandler : DelegatingHandler
                         response = await base.SendAsync(request, cancellationToken);
                     }
                 }
+                else if (refreshResponse.StatusCode != HttpStatusCode.Unauthorized)
+                {
+                    // A temporary problem (rate limit, server error) must not look like an invalid session.
+                    return new HttpResponseMessage(refreshResponse.StatusCode) { RequestMessage = request };
+                }
             }
         }
 
