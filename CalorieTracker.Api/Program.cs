@@ -261,6 +261,30 @@ app.MapGet("/api/get-foods/{dateString}", async (
     return Results.Ok(foods);
 }).RequireAuthorization();
 
+app.MapGet("/api/daily-totals/{startString}/{endString}", async (
+    string startString,
+    string endString,
+    AppDbContext dbContext,
+    ClaimsPrincipal principal) =>
+{
+    var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (userId == null) return Results.Unauthorized();
+
+    if (!DateTime.TryParse(startString, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+        || !DateTime.TryParse(endString, CultureInfo.InvariantCulture, DateTimeStyles.None, out var end))
+        return Results.BadRequest("Invalid date format.");
+    if (end.Date < start.Date || (end.Date - start.Date).TotalDays > 31)
+        return Results.BadRequest("The range must be between 1 and 32 days.");
+
+    var totals = await dbContext.FoodItems
+        .Where(f => f.UserId == userId && f.ConsumedDate >= start.Date && f.ConsumedDate <= end.Date)
+        .GroupBy(f => f.ConsumedDate)
+        .Select(g => new { Date = g.Key, Calories = g.Sum(f => f.Calories) })
+        .ToListAsync();
+
+    return Results.Ok(totals.Select(t => new DayTotalDto { Date = DateOnly.FromDateTime(t.Date), Calories = t.Calories }));
+}).RequireAuthorization();
+
 app.MapDelete("/api/delete-food/{id}", async (
     int id,
     AppDbContext dbContext,
